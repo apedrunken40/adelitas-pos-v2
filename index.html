@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Adelitas POS">
+<meta name="theme-color" content="#B5291C">
+<title>Adelitas SJC — POS</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function(reg){ console.log('SW registered:', reg.scope); })
+      .catch(function(e){ console.log('SW error:', e); });
+  });
+}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --rojo:#B5291C;--rojo-dk:#8C1E14;--rojo-lt:#FAF0EE;
+  --verde:#2D6A4F;--verde-lt:#EAF4EE;
+  --amber:#9A5E00;--amber-lt:#FDF5E0;
+  --azul:#1A5276;--azul-lt:#EAF2FB;
+  --bg:#F9F7F4;--card:#FFFFFF;--border:#EAE5DE;
+  --text:#1A1410;--muted:#7A6E65;
+  --font-d:'Playfair Display',serif;--font-b:'DM Sans',sans-serif;
+  --r:14px;--rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:var(--font-b);background:var(--bg);color:var(--text);min-height:100vh;overscroll-behavior:none;}
+
+/* LOGIN */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#8C1E14 0%,#B5291C 60%,#C0392B 100%);padding:20px;}
+.lcard{background:var(--card);border-radius:24px;padding:32px 26px;width:100%;max-width:340px;box-shadow:0 20px 60px rgba(0,0,0,0.3);}
+.llogo{text-align:center;margin-bottom:6px;}
+.llogo img{height:70px;object-fit:contain;}
+.lsub{font-size:10px;color:var(--muted);text-align:center;margin-bottom:26px;letter-spacing:1.5px;text-transform:uppercase;}
+.lsep{font-size:11px;color:var(--muted);margin-bottom:10px;font-weight:500;}
+.rbtn{width:100%;padding:13px 16px;border-radius:var(--rs);border:1.5px solid var(--border);background:var(--card);font-family:var(--font-b);font-size:14px;font-weight:500;color:var(--text);cursor:pointer;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:all .12s;}
+.rbtn:hover,.rbtn:active{border-color:var(--rojo);background:var(--rojo-lt);}
+.ricon{font-size:18px;width:26px;text-align:center;}
+.rbtn-label{display:flex;flex-direction:column;align-items:flex-start;}
+.rbtn-sub{font-size:10px;color:var(--muted);font-weight:400;}
+
+/* TOPBAR */
+#topbar{background:var(--rojo);color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:90;}
+.tbrand img{height:28px;object-fit:contain;filter:brightness(0) invert(1);}
+.trole{font-size:10px;opacity:.75;margin-top:1px;}
+.tbtn{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;font-family:var(--font-b);}
+#ttime{font-size:11px;opacity:.8;}
+
+/* NAV TABS */
+#navtabs{display:flex;background:var(--card);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;}
+#navtabs::-webkit-scrollbar{display:none;}
+.ntab{flex:1;min-width:72px;padding:10px 6px;text-align:center;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;white-space:nowrap;transition:all .12s;}
+.ntab.active{color:var(--rojo);border-bottom-color:var(--rojo);}
+
+/* MAIN */
+#main{padding:13px;max-width:640px;margin:0 auto;padding-bottom:30px;}
+
+/* MESAS */
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:13px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.ldot{width:8px;height:8px;border-radius:50%;}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.mcard{border-radius:var(--r);padding:14px 8px;text-align:center;border:1.5px solid var(--border);cursor:pointer;background:var(--card);transition:transform .1s;position:relative;user-select:none;}
+.mcard:active{transform:scale(.95);}
+.mcard.libre{border-color:#9ACBA6;background:var(--verde-lt);}
+.mcard.ocupada{border-color:#E5A09A;background:var(--rojo-lt);}
+.mcard.cuenta{border-color:#E8C86A;background:var(--amber-lt);}
+.mnum{font-family:var(--font-d);font-size:24px;font-weight:700;}
+.mcard.libre .mnum{color:var(--verde);}
+.mcard.ocupada .mnum{color:var(--rojo);}
+.mcard.cuenta .mnum{color:var(--amber);}
+.mlbl{font-size:10px;margin-top:2px;}
+.mcard.libre .mlbl{color:#2A7A47;}
+.mcard.ocupada .mlbl{color:var(--rojo);}
+.mcard.cuenta .mlbl{color:var(--amber);}
+.mbadge{position:absolute;top:5px;right:6px;background:var(--rojo);color:#fff;font-size:9px;border-radius:10px;padding:1px 5px;font-weight:600;}
+.mfav{position:absolute;top:5px;left:6px;font-size:10px;}
+
+/* ORDEN */
+.oheader{background:var(--card);border-radius:var(--r);padding:12px 14px;margin-bottom:11px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.omesa{font-family:var(--font-d);font-size:18px;color:var(--rojo);}
+.osub{font-size:11px;color:var(--muted);margin-top:1px;}
+.cattabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:11px;padding-bottom:2px;}
+.cattabs::-webkit-scrollbar{display:none;}
+.ctab{padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .12s;}
+.ctab.active{background:var(--rojo);color:#fff;border-color:var(--rojo);}
+.mitems{display:flex;flex-direction:column;gap:6px;margin-bottom:13px;}
+.micard{background:var(--card);border-radius:var(--rs);padding:10px 12px;border:1px solid var(--border);display:flex;align-items:center;gap:9px;}
+.miname{font-size:13px;font-weight:500;}
+.midesc{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.4;}
+.miprice{font-size:13px;color:var(--rojo);font-weight:600;white-space:nowrap;margin-right:7px;}
+.mifav{font-size:11px;margin-right:2px;}
+.addbtn{width:28px;height:28px;border-radius:50%;background:var(--rojo);color:#fff;border:none;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1;}
+
+/* CARRITO */
+.cartsec{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;margin-bottom:11px;}
+.carttitle{padding:10px 14px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:space-between;}
+.cartempty{padding:16px 14px;text-align:center;color:var(--muted);font-size:12px;}
+.cartitem{padding:8px 14px;border-bottom:.5px solid var(--border);display:flex;align-items:center;gap:7px;}
+.cartitem:last-child{border:none;}
+.ciname{font-size:12px;flex:1;line-height:1.3;}
+.ciprice{font-size:11px;color:var(--muted);min-width:46px;text-align:right;}
+.qctrl{display:flex;align-items:center;gap:6px;}
+.qbtn{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:var(--bg);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;}
+.qnum{font-size:13px;font-weight:600;min-width:14px;text-align:center;}
+.carttotal{padding:10px 14px;background:var(--bg);display:flex;justify-content:space-between;font-weight:600;font-size:13px;}
+
+.notainput{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:var(--rs);font-family:var(--font-b);font-size:12px;margin-top:9px;background:var(--bg);color:var(--text);resize:none;}
+.btnprimary{width:100%;padding:13px;background:var(--rojo);color:#fff;border:none;border-radius:var(--r);font-family:var(--font-b);font-size:14px;font-weight:600;cursor:pointer;margin-top:9px;transition:background .15s;}
+.btnprimary:active{background:var(--rojo-dk);}
+.btnsec{width:100%;padding:11px;background:var(--card);color:var(--text);border:1.5px solid var(--border);border-radius:var(--r);font-family:var(--font-b);font-size:13px;font-weight:500;cursor:pointer;margin-top:7px;}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);}
+.emptyicon{font-size:40px;margin-bottom:11px;}
+.emptytitle{font-size:14px;font-weight:500;margin-bottom:4px;}
+.emptysub{font-size:12px;}
+
+/* COCINA / BAR */
+.cocgrid{display:flex;flex-direction:column;gap:9px;}
+.coccard{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;}
+.cochead{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.cocmesa{font-family:var(--font-d);font-size:16px;font-weight:700;}
+.coctime{font-size:10px;color:var(--muted);margin-top:2px;}
+.badge{font-size:10px;padding:3px 9px;border-radius:20px;font-weight:600;}
+.b-nuevo{background:var(--amber-lt);color:var(--amber);}
+.b-prep{background:var(--verde-lt);color:var(--verde);}
+.b-listo{background:var(--rojo-lt);color:var(--rojo);}
+.b-entregado{background:#EEEEEE;color:#888;}
+.cocitems{padding:8px 14px;}
+.cocitem{padding:5px 0;font-size:12px;border-bottom:.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.cocitem:last-child{border:none;}
+.cocnota{font-size:10px;color:var(--rojo);font-style:italic;margin-top:1px;}
+.cocactions{padding:9px 14px;display:flex;gap:7px;}
+.sbtn{flex:1;padding:9px;border-radius:var(--rs);border:1px solid var(--border);font-family:var(--font-b);font-size:12px;font-weight:500;cursor:pointer;background:var(--card);transition:all .1s;}
+.sbtn.verde{background:var(--verde);color:#fff;border-color:var(--verde);}
+.sbtn.rojo{background:var(--rojo);color:#fff;border-color:var(--rojo);}
+.sbtn.amber{background:var(--amber);color:#fff;border-color:var(--amber);}
+
+/* CAJA */
+.cajalist{display:flex;flex-direction:column;gap:9px;}
+.cajacard{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;}
+.cajahead{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.cajamesa{font-size:14px;font-weight:600;}
+.cajatotal{font-family:var(--font-d);font-size:20px;color:var(--rojo);font-weight:700;}
+.cajaitems{padding:7px 14px 0;}
+.cajarow{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:.5px solid var(--border);}
+.cajarow:last-child{border:none;}
+.cajaactions{padding:10px 14px;display:flex;gap:7px;}
+
+/* IVA DESGLOSE */
+.iva-box{background:var(--bg);border-radius:var(--rs);padding:10px 14px;margin:10px 0;font-size:12px;}
+.iva-row{display:flex;justify-content:space-between;padding:3px 0;color:var(--muted);}
+.iva-row.total{font-weight:700;font-size:14px;color:var(--text);border-top:1px solid var(--border);margin-top:6px;padding-top:7px;}
+.iva-row.iva-hl{color:var(--azul);}
+
+/* FACTURA */
+.factura-toggle{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--azul-lt);border-radius:var(--rs);margin-bottom:10px;cursor:pointer;border:1px solid #BDD5EA;}
+.factura-toggle input{width:18px;height:18px;cursor:pointer;accent-color:var(--azul);}
+.factura-label{font-size:13px;color:var(--azul);font-weight:500;}
+
+/* REPORTES */
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.statcard{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:13px;}
+.statlbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.statval{font-family:var(--font-d);font-size:22px;font-weight:700;}
+.statsub{font-size:10px;color:var(--verde);margin-top:3px;}
+.rtable{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;}
+.rrow{display:flex;align-items:center;padding:9px 14px;border-bottom:.5px solid var(--border);font-size:12px;}
+.rrow:last-child{border:none;}
+.rname{flex:1;font-weight:500;}
+.rqty{color:var(--muted);margin-right:12px;}
+.ramt{font-weight:600;color:var(--rojo);}
+.slbl{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;margin-top:2px;}
+
+/* MODAL */
+#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:flex-end;justify-content:center;}
+#overlay.open{display:flex;}
+.msheet{background:var(--card);border-radius:20px 20px 0 0;padding:20px 17px;width:100%;max-width:640px;max-height:88vh;overflow-y:auto;}
+.mtitle{font-family:var(--font-d);font-size:18px;margin-bottom:13px;}
+.mactions{display:flex;flex-direction:column;gap:7px;margin-top:13px;}
+.paybtn{padding:12px 13px;border-radius:var(--rs);border:1.5px solid var(--border);background:var(--card);font-family:var(--font-b);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:10px;transition:all .1s;}
+.paybtn:hover{border-color:var(--rojo);background:var(--rojo-lt);}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1A1410;color:#fff;padding:8px 16px;border-radius:30px;font-size:12px;font-weight:500;z-index:300;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90vw;}
+.toast.show{opacity:1;}
+
+/* PWA install banner */
+#install-banner{display:none;background:var(--rojo);color:#fff;padding:10px 14px;text-align:center;font-size:12px;align-items:center;justify-content:space-between;gap:8px;}
+#install-banner.show{display:flex;}
+#install-banner button{background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;font-family:var(--font-b);}
+</style>
+</head>
+<body>
+
+<div id="install-banner">
+  <span>📱 Instala Adelitas POS en tu dispositivo</span>
+  <div style="display:flex;gap:6px;">
+    <button onclick="instalarApp()">Instalar</button>
+    <button onclick="document.getElementById('install-banner').classList.remove('show')">✕</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="lcard">
+    <div class="llogo"><img src="data:image/png;base64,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" alt="Adelitas SJC"></div>
+    <div class="lsub">Sistema de Punto de Venta</div>
+    <div class="lsep">Selecciona tu rol</div>
+    <button class="rbtn" onclick="entrar('mesero')">
+      <span class="ricon">🧑‍🍳</span>
+      <div class="rbtn-label"><span>Mesero</span><span class="rbtn-sub">Tomar pedidos</span></div>
+    </button>
+    <button class="rbtn" onclick="entrar('cocina')">
+      <span class="ricon">👨‍🍳</span>
+      <div class="rbtn-label"><span>Cocina</span><span class="rbtn-sub">Ver y preparar platillos</span></div>
+    </button>
+    <button class="rbtn" onclick="entrar('bar')">
+      <span class="ricon">🍹</span>
+      <div class="rbtn-label"><span>Bar</span><span class="rbtn-sub">Ver y preparar bebidas</span></div>
+    </button>
+    <button class="rbtn" onclick="entrar('caja')">
+      <span class="ricon">💳</span>
+      <div class="rbtn-label"><span>Cajera</span><span class="rbtn-sub">Cobrar y facturar</span></div>
+    </button>
+    <button class="rbtn" onclick="entrar('admin')">
+      <span class="ricon">📊</span>
+      <div class="rbtn-label"><span>Administrador</span><span class="rbtn-sub">Acceso completo</span></div>
+    </button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <div id="topbar">
+    <div>
+      <div class="tbrand"><img src="data:image/png;base64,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" alt="Adelitas"></div>
+      <div class="trole" id="trole"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="ttime"></span>
+      <button class="tbtn" onclick="salir()">Salir</button>
+    </div>
+  </div>
+  <div id="navtabs"></div>
+  <div id="main"></div>
+</div>
+
+<div id="overlay" onclick="cerrarModal(event)">
+  <div class="msheet" id="mcontent"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// MENÚ REAL ADELITAS SJC — Precios incluyen IVA 16%
+// ═══════════════════════════════════════════════════
+const MENU = {
+  'Desayuno': [
+    {id:1,  n:'Plato de fruta',             p:120, d:'Bowl con fruta de temporada.', tipo:'cocina'},
+    {id:2,  n:'Hot Cakes sencillos (3)',     p:160, d:'3 piezas de hot cakes.', tipo:'cocina'},
+    {id:3,  n:'Hot Cakes con fruta o huevo',p:210, d:'Pancakes con fruta o huevos.', tipo:'cocina'},
+    {id:4,  n:'Omelette',                   p:175, d:'Jamón, machaca o vegetales. Relleno con queso mozzarella. Con frijoles o ensalada.', tipo:'cocina'},
+    {id:5,  n:'Huevos al gusto',            p:125, d:'Jamón, salchicha o chorizo. Revueltos con frijoles.', tipo:'cocina'},
+  ],
+  'Chilaquiles': [
+    {id:6,  n:'Chilaquiles con huevo (2)',   p:175, d:'Totopos en salsa verde o roja, queso mozzarella y crema.', tipo:'cocina'},
+    {id:7,  n:'Chilaquiles pollo deshebrado',p:195, d:'Con pollo deshebrado. Salsa verde o roja.', tipo:'cocina', fav:true},
+    {id:8,  n:'Chilaquiles arrachera',       p:220, d:'Con flank steak. Salsa verde o roja.', tipo:'cocina', fav:true},
+    {id:9,  n:'Chilaquiles carne asada',     p:205, d:'Con carne asada. Salsa verde o roja.', tipo:'cocina'},
+  ],
+  'Enchiladas': [
+    {id:10, n:'Enchiladas suizas de pollo',  p:220, d:'Tortillas de maíz rellenas de pollo, salsa cremosa verde o roja.', tipo:'cocina', fav:true},
+    {id:11, n:'Enchiladas suizas de queso',  p:220, d:'Tortillas de maíz rellenas de queso, salsa cremosa verde o roja.', tipo:'cocina'},
+  ],
+  'Something Else': [
+    {id:12, n:'Chicharrón en salsa',         p:150, d:'En salsa roja o verde. Con arroz y frijoles.', tipo:'cocina'},
+    {id:13, n:'Machaca a la Torre',          p:165, d:'Machaca con cebolla, tomate, jalapeños y papas. Con frijoles refritos.', tipo:'cocina'},
+  ],
+  'Combos': [
+    {id:14, n:'Combo Mexa',                  p:235, d:'Chilaquiles, huevos y chicharrón en salsa. Con frijoles.', tipo:'cocina'},
+    {id:15, n:'Combo Tradicional',           p:235, d:'Chilaquiles, carne asada y dos huevos estrellados.', tipo:'cocina'},
+    {id:16, n:'Combo Compita',               p:235, d:'Omelette con chilaquiles divorciados (rojo y verde).', tipo:'cocina'},
+    {id:17, n:'Combo Jefe',                  p:235, d:'Enchiladas suizas de pollo con dos huevos.', tipo:'cocina', fav:true},
+    {id:18, n:'Combo Choyerito',             p:235, d:'Machaca, dos huevos y dos quesadillas. Con frijoles.', tipo:'cocina'},
+  ],
+  'Entradas': [
+    {id:19, n:'Guacamole',                   p:145, d:'Guacamole fresco.', tipo:'cocina', fav:true},
+    {id:20, n:'Papas fritas',                p:130, d:'French fries.', tipo:'cocina'},
+    {id:21, n:'Chicharrón',                  p:60,  d:'Pork rinds.', tipo:'cocina'},
+    {id:22, n:'Consomé',                     p:130, d:'Chicken soup.', tipo:'cocina'},
+    {id:23, n:'Quesadillas de queso',        p:120, d:'Cheese quesadillas.', tipo:'cocina'},
+    {id:24, n:'Nachos con carne',            p:275, d:'Beef nachos.', tipo:'cocina', fav:true},
+    {id:25, n:'Tostadas',                    p:140, d:'Tostadas de la casa.', tipo:'cocina'},
+    {id:26, n:'Tacos Dorados',               p:140, d:'Tacos dorados crujientes.', tipo:'cocina'},
+  ],
+  'Platillos Principales': [
+    {id:27, n:'Enchiladas suizas ⭐',        p:225, d:'Salsa roja o verde, crema, queso. Rellenas de pollo o queso.', tipo:'cocina', fav:true},
+    {id:28, n:'Enmoladas de pollo ⭐',       p:235, d:'Mole rojo dulce, crema, queso, cebolla morada. Con frijoles y arroz.', tipo:'cocina', fav:true},
+    {id:29, n:'Milanesa de pollo',           p:180, d:'Pechuga empanizada. Con arroz, frijoles y ensalada.', tipo:'cocina'},
+    {id:30, n:'Pechuga a la plancha',        p:200, d:'Pechuga de pollo a la plancha. Con frijoles, arroz y ensalada.', tipo:'cocina'},
+    {id:31, n:'Pollo con mole ⭐',           p:210, d:'Pierna de pollo con mole rojo dulce. Con frijoles y arroz.', tipo:'cocina', fav:true},
+    {id:32, n:'Carne asada',                 p:220, d:'Sirloin asado con arroz, frijoles y guacamole.', tipo:'cocina', fav:true},
+    {id:33, n:'Arrachera ⭐',               p:245, d:'Arrachera con arroz, frijoles y guacamole.', tipo:'cocina', fav:true},
+    {id:34, n:'Bistec Ranchero',             p:210, d:'Sirloin con tomate, cebolla, papas y jalapeño.', tipo:'cocina'},
+    {id:35, n:'Fajitas de pollo',            p:260, d:'Pollo con pimientos y cebolla. Con guacamole, arroz y frijoles.', tipo:'cocina', fav:true},
+    {id:36, n:'Fajitas de res ⭐',          p:245, d:'Sirloin con pimientos y cebolla. Con guacamole, arroz y frijoles.', tipo:'cocina', fav:true},
+    {id:37, n:'Fajitas de camarón',         p:295, d:'Camarones con pimientos y cebolla. Con guacamole, arroz y frijoles.', tipo:'cocina'},
+    {id:38, n:'Costilla en salsa verde',     p:205, d:'Costilla de cerdo en salsa verde. Con arroz y frijoles.', tipo:'cocina'},
+    {id:39, n:'Costillas BBQ',              p:220, d:'Costillas de cerdo en salsa BBQ. Con papas a la francesa.', tipo:'cocina'},
+    {id:40, n:'Chile relleno de queso',      p:210, d:'Chile poblano capeado, cubierto de salsa cremosa.', tipo:'cocina'},
+    {id:41, n:'Chile relleno de pollo',      p:245, d:'Chile poblano relleno de pollo, capeado con salsa cremosa.', tipo:'cocina'},
+  ],
+  'Especiales': [
+    {id:42, n:'Adelitas Especial ⭐',       p:580, d:'2 enchiladas verdes de pollo, 2 tacos dorados, 1 chile relleno, arrachera.', tipo:'cocina', fav:true},
+  ],
+  'Bebidas sin alcohol': [
+    {id:43, n:'Café',                        p:65,  d:'Americano o con leche.', tipo:'bar'},
+    {id:44, n:'Jugo de naranja',             p:60,  d:'Natural exprimido.', tipo:'bar'},
+    {id:45, n:'Jugo verde',                  p:65,  d:'Green juice.', tipo:'bar'},
+    {id:46, n:'Agua fresca (vaso)',          p:60,  d:'Jamaica, Tamarindo u Horchata.', tipo:'bar'},
+    {id:47, n:'Agua fresca (jarra)',         p:205, d:'Jamaica, Tamarindo u Horchata. Para la mesa.', tipo:'bar'},
+    {id:48, n:'Limonada natural',            p:55,  d:'Limonada fresca natural.', tipo:'bar'},
+    {id:49, n:'Limonada mineral',            p:65,  d:'Lemonade with sparkling water.', tipo:'bar'},
+    {id:50, n:'Naranjada natural',           p:55,  d:'Orange water.', tipo:'bar'},
+    {id:51, n:'Naranjada mineral',           p:65,  d:'Orange with sparkling water.', tipo:'bar'},
+    {id:52, n:'Agua natural',               p:50,  d:'Botella de agua.', tipo:'bar'},
+    {id:53, n:'Soda',                        p:50,  d:'Coca-Cola, Fanta o Sprite.', tipo:'bar'},
+    {id:54, n:'Agua mineral',               p:66,  d:'Sparkling water.', tipo:'bar'},
+  ],
+  'Con piquete 🍹': [
+    {id:55, n:'Mimosa',                      p:155, d:'Champagne con jugo de naranja.', tipo:'bar'},
+    {id:56, n:'Paloma',                      p:165, d:'Tequila con toronja.', tipo:'bar'},
+    {id:57, n:'Corona',                       p:65,  d:'Cerveza Corona fría.', tipo:'bar'},
+    {id:63, n:'Modelo',                        p:65,  d:'Cerveza Modelo fría.', tipo:'bar'},
+    {id:64, n:'Pacífico',                      p:65,  d:'Cerveza Pacífico fría.', tipo:'bar'},
+    {id:65, n:'Victoria',                      p:65,  d:'Cerveza Victoria fría.', tipo:'bar'},
+    {id:58, n:'Mojito clásico',              p:195, d:'Ron, jugo de limón, menta, miel y frutas de temporada.', tipo:'bar', fav:true},
+    {id:59, n:'Margarita clásica ⭐',       p:195, d:'Tequila, jugo de limón, endulzante y licor de naranja.', tipo:'bar', fav:true},
+    {id:60, n:'Mezcalita clásica',           p:195, d:'Mezcal, jugo de limón, endulzante y licor de naranja.', tipo:'bar', fav:true},
+    {id:61, n:'Margarita de sabores',        p:185, d:'Jamaica, tamarindo o fruta de temporada.', tipo:'bar'},
+    {id:62, n:'Mezcalita de sabores',        p:195, d:'Jamaica, tamarindo o fruta de temporada.', tipo:'bar'},
+  ],
+};
+
+let IVA = 0.16; // Editable por administrador
+
+// ═══════════════════════════════════════════════════
+// ESTADO INICIAL (demo con mesas de ejemplo)
+// ═══════════════════════════════════════════════════
+let mesas = Array.from({length:8}, (_,i)=>({id:i+1, estado:'libre', pedidos:[]}));
+// Demo data
+mesas[1].estado='ocupada';
+mesas[1].pedidos=[
+  {id:'p1',iid:28,n:'Enmoladas de pollo ⭐',p:235,q:1,st:'preparando',tipo:'cocina',nota:'',t:Date.now()-10*60000},
+  {id:'p2',iid:59,n:'Margarita clásica ⭐',p:195,q:2,st:'listo',tipo:'bar',nota:'con sal',t:Date.now()-10*60000},
+];
+mesas[2].estado='ocupada';
+mesas[2].pedidos=[
+  {id:'p3',iid:35,n:'Fajitas de pollo',p:260,q:2,st:'listo',tipo:'cocina',nota:'',t:Date.now()-20*60000},
+  {id:'p4',iid:46,n:'Agua fresca (vaso)',p:60,q:3,st:'entregado',tipo:'bar',nota:'',t:Date.now()-20*60000},
+];
+mesas[4].estado='cuenta';
+mesas[4].pedidos=[
+  {id:'p5',iid:33,n:'Arrachera ⭐',p:245,q:2,st:'entregado',tipo:'cocina',nota:'',t:Date.now()-35*60000},
+  {id:'p6',iid:57,n:'Cerveza nacional',p:65,q:4,st:'entregado',tipo:'bar',nota:'',t:Date.now()-35*60000},
+];
+mesas[6].estado='ocupada';
+mesas[6].pedidos=[
+  {id:'p7',iid:7,n:'Chilaquiles pollo deshebrado',p:195,q:2,st:'nuevo',tipo:'cocina',nota:'salsa verde',t:Date.now()-3*60000},
+  {id:'p8',iid:44,n:'Jugo de naranja',p:60,q:2,st:'nuevo',tipo:'bar',nota:'',t:Date.now()-3*60000},
+];
+
+let ventasHoy=6840, pedidosHoy=18, facturasHoy=3;
+let mesaActiva=null, carrito=[], catActiva='Desayuno';
+let rol='', pid=300, tabActiva='';
+let deferredInstall=null;
+
+const TABS={
+  mesero: [{id:'mesas',lbl:'🏠 Mesas'},{id:'orden',lbl:'📝 Orden'}],
+  cocina: [{id:'cocina',lbl:'👨‍🍳 Cocina'}],
+  bar:    [{id:'bar',lbl:'🍹 Bar'}],
+  caja:   [{id:'cuentas',lbl:'💳 Cuentas'}],
+  admin:  [{id:'mesas',lbl:'Mesas'},{id:'cocina',lbl:'Cocina'},{id:'bar',lbl:'Bar'},{id:'cuentas',lbl:'Cuentas'},{id:'reportes',lbl:'Reportes'},{id:'menuadmin',lbl:'⚙ Menú'}],
+};
+
+const ROLES_LBL={mesero:'Mesero',cocina:'Cocina',bar:'Bar',caja:'Cajera',admin:'Administrador'};
+
+// PWA install
+window.addEventListener('beforeinstallprompt',(e)=>{
+  e.preventDefault(); deferredInstall=e;
+  document.getElementById('install-banner').classList.add('show');
+});
+function instalarApp(){
+  if(deferredInstall){deferredInstall.prompt();deferredInstall=null;}
+  document.getElementById('install-banner').classList.remove('show');
+}
+
+function entrar(r){
+  rol=r;
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('trole').textContent=ROLES_LBL[r];
+  renderTabs();
+  cambiarTab(TABS[r][0].id);
+  actualizarReloj();
+  setInterval(actualizarReloj,1000);
+}
+function salir(){document.getElementById('login').style.display='flex';document.getElementById('app').style.display='none';}
+function actualizarReloj(){document.getElementById('ttime').textContent=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});}
+function renderTabs(){document.getElementById('navtabs').innerHTML=TABS[rol].map(t=>`<div class="ntab" id="tab-${t.id}" onclick="cambiarTab('${t.id}')">${t.lbl}</div>`).join('');}
+function cambiarTab(id){
+  tabActiva=id;
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('active'));
+  const el=document.getElementById('tab-'+id);
+  if(el)el.classList.add('active');
+  renderPage(id);
+}
+function renderPage(id){
+  const m=document.getElementById('main');
+  if(id==='mesas')     m.innerHTML=pMesas();
+  else if(id==='orden')    m.innerHTML=pOrden();
+  else if(id==='cocina')   m.innerHTML=pEstacion('cocina');
+  else if(id==='bar')      m.innerHTML=pEstacion('bar');
+  else if(id==='cuentas')  m.innerHTML=pCuentas();
+  else if(id==='reportes') m.innerHTML=pReportes();
+  else if(id==='menuadmin') m.innerHTML=pMenuAdmin();
+}
+
+// ── MESAS ──
+function pMesas(){
+  const li=mesas.filter(m=>m.estado==='libre').length;
+  const oc=mesas.filter(m=>m.estado==='ocupada').length;
+  const cu=mesas.filter(m=>m.estado==='cuenta').length;
+  return `<div class="legend">
+    <div class="leg"><div class="ldot" style="background:var(--verde)"></div>${li} libres</div>
+    <div class="leg"><div class="ldot" style="background:var(--rojo)"></div>${oc} ocupadas</div>
+    <div class="leg"><div class="ldot" style="background:var(--amber)"></div>${cu} cuenta</div>
+  </div>
+  <div class="mgrid">
+    ${mesas.map(m=>`<div class="mcard ${m.estado}" onclick="clickMesa(${m.id})">
+      ${m.pedidos.length?`<div class="mbadge">${m.pedidos.length}</div>`:''}
+      <div class="mnum">${m.id}</div>
+      <div class="mlbl">${{libre:'Libre',ocupada:'Ocupada',cuenta:'Cuenta'}[m.estado]}</div>
+    </div>`).join('')}
+  </div>`;
+}
+function clickMesa(id){
+  if(['mesero','admin'].includes(rol)){
+    mesaActiva=id; carrito=[]; catActiva='Desayuno'; window._modo='cocina';
+    document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('active'));
+    const el=document.getElementById('tab-orden');
+    if(el)el.classList.add('active');
+    tabActiva='orden'; renderPage('orden');
+  }
+}
+
+// ── ORDEN ──
+function pOrden(){
+  const mesa=mesas.find(m=>m.id===mesaActiva);
+  if(!mesaActiva||!mesa) return '<div class="empty"><div class="emptyicon">🍽️</div><div class="emptytitle">Selecciona una mesa</div><div class="emptysub">Ve a Mesas y toca la mesa del cliente</div></div>';
+
+  const modo=window._modo||'cocina'; // 'cocina' or 'bar'
+  const CATS_COCINA=['Desayuno','Chilaquiles','Enchiladas','Something Else','Combos','Entradas','Platillos Principales','Especiales'];
+  const CATS_BAR=['Sin piquete','Con piquete 🍹'];
+
+  // Remap bar display categories
+  const MENU_BAR = {
+    'Sin piquete': MENU['Bebidas sin alcohol'],
+    'Con piquete 🍹': MENU['Con piquete 🍹']
+  };
+
+  const activeCats = modo==='bar' ? CATS_BAR : CATS_COCINA;
+  // default cat per mode
+  if(modo==='bar' && !CATS_BAR.includes(catActiva)) catActiva='Sin piquete';
+  if(modo==='cocina' && !CATS_COCINA.includes(catActiva)) catActiva='Desayuno';
+
+  const items = (modo==='bar' ? (MENU_BAR[catActiva]||[]) : (MENU[catActiva]||[])).filter(i=>!i.disabled);
+  const total = carrito.reduce((s,i)=>s+i.p*i.q,0);
+
+  // Big mode buttons
+  const btnCocinaStyle = modo==='cocina'
+    ? 'background:var(--rojo-lt);color:var(--rojo);border-color:var(--rojo);font-weight:700;'
+    : 'background:var(--card);color:var(--muted);border-color:var(--border);font-weight:600;';
+  const btnBarStyle = modo==='bar'
+    ? 'background:var(--azul-lt);color:var(--azul);border-color:var(--azul);font-weight:700;'
+    : 'background:var(--card);color:var(--muted);border-color:var(--border);font-weight:600;';
+
+  // Category tabs for current mode
+  let catTabsHtml='';
+  activeCats.forEach(c=>{
+    const isActive=c===catActiva;
+    const color=modo==='bar'?'var(--azul)':'var(--rojo)';
+    const style=isActive?`background:${color};color:#fff;border-color:${color};`:'';
+    catTabsHtml+=`<div class="ctab ${isActive?'active':''}" style="${style}" onclick="cambiarCat('${c}')">${c}</div>`;
+  });
+
+  // Items list
+  let itemsHtml='';
+  items.forEach(item=>{
+    const colorN=item.tipo==='bar'?'var(--azul)':'var(--text)';
+    itemsHtml+=`<div class="micard">
+      <div style="flex:1">
+        <div class="miname"><span style="color:${colorN}">${item.fav?'⭐ ':''}${item.n}</span></div>
+        <div class="midesc">${item.d}</div>
+      </div>
+      <div class="miprice">$${item.p}</div>
+      <button class="addbtn" style="background:${item.tipo==='bar'?'var(--azul)':'var(--rojo)'};" onclick="agregarItem(${item.id})">+</button>
+    </div>`;
+  });
+
+  // Cart
+  let cartHtml='<div class="cartempty">Toca + en un platillo o bebida para agregar</div>';
+  if(carrito.length>0){
+    cartHtml='';
+    carrito.forEach(i=>{
+      const ico=i.tipo==='bar'?'🍹':'🍽';
+      const col=i.tipo==='bar'?'var(--azul)':'var(--muted)';
+      cartHtml+=`<div class="cartitem">
+        <div class="ciname">${i.n} <span style="font-size:10px;color:${col}">${ico}</span></div>
+        <div class="qctrl">
+          <button class="qbtn" onclick="cambiarQ(${i.id},-1)">−</button>
+          <span class="qnum">${i.q}</span>
+          <button class="qbtn" onclick="cambiarQ(${i.id},1)">+</button>
+        </div>
+        <div class="ciprice">$${i.p*i.q}</div>
+      </div>`;
+    });
+    cartHtml+=`<div class="carttotal"><span>Total orden</span><span>$${total}</span></div>`;
+  }
+
+  let sendHtml='';
+  if(carrito.length>0){
+    sendHtml=`<textarea class="notainput" id="nota" rows="2" placeholder="${modo==='bar'?'Nota para el bar (con sal, sin hielo...)':'Nota para cocina (sin chile, extra queso...)'}"></textarea>
+    <button class="btnprimary" onclick="enviarOrden()">📨 Enviar a ${modo==='bar'?'bar':'cocina y bar'}</button>
+    <button class="btnsec" onclick="limpiarCarrito()">Limpiar orden</button>`;
+  }
+
+  // Mode label
+  const modeLabel = modo==='bar'
+    ? '<div style="text-align:center;font-size:11px;color:var(--azul);font-weight:600;margin-bottom:8px;background:var(--azul-lt);padding:5px;border-radius:var(--rs);">🍹 BEBIDAS — Bar</div>'
+    : '<div style="text-align:center;font-size:11px;color:var(--rojo);font-weight:600;margin-bottom:8px;background:var(--rojo-lt);padding:5px;border-radius:var(--rs);">🍽 COMIDA — Cocina</div>';
+
+  return `<div class="oheader">
+    <div><div class="omesa">Mesa ${mesaActiva}</div><div class="osub">${mesa.pedidos.length} ítems enviados · nueva orden</div></div>
+    <button style="background:var(--rojo-lt);color:var(--rojo);border:none;border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;font-family:var(--font-b);" onclick="verMesa(${mesaActiva})">Ver mesa</button>
+  </div>
+  <div style="display:flex;gap:6px;margin-bottom:10px;">
+    <button onclick="setModo('cocina')" style="flex:1;padding:10px 6px;border-radius:var(--rs);border:1.5px solid;font-size:13px;cursor:pointer;font-family:var(--font-b);${btnCocinaStyle}">🍽 Comida</button>
+    <button onclick="setModo('bar')" style="flex:1;padding:10px 6px;border-radius:var(--rs);border:1.5px solid;font-size:13px;cursor:pointer;font-family:var(--font-b);${btnBarStyle}">🍹 Bebidas</button>
+  </div>
+  ${modeLabel}
+  <div class="cattabs">${catTabsHtml}</div>
+  <div class="mitems">${itemsHtml}</div>
+  <div class="cartsec">
+    <div class="carttitle"><span>Orden actual</span><span style="font-size:10px;color:var(--muted)">${carrito.reduce((s,i)=>s+i.q,0)} ítems</span></div>
+    ${cartHtml}
+  </div>
+  ${sendHtml}`;
+}
+
+function cambiarCat(c){catActiva=c;renderPage('orden');}
+function setModo(m){
+  window._modo=m;
+  catActiva = m==='bar' ? 'Sin piquete' : 'Desayuno';
+  renderPage('orden');
+}
+function agregarItem(id){
+  const all=Object.values(MENU).flat();
+  const item=all.find(i=>i.id===id);
+  if(!item)return;
+  const ex=carrito.find(i=>i.id===id);
+  if(ex)ex.q++;
+  else carrito.push({id:item.id,n:item.n,p:item.p,q:1,tipo:item.tipo});
+  renderPage('orden');
+}
+function cambiarQ(id,d){
+  const idx=carrito.findIndex(i=>i.id===id);
+  if(idx===-1)return;
+  carrito[idx].q+=d;
+  if(carrito[idx].q<=0)carrito.splice(idx,1);
+  renderPage('orden');
+}
+function limpiarCarrito(){carrito=[];renderPage('orden');}
+function enviarOrden(){
+  if(!carrito.length)return;
+  const mesa=mesas.find(m=>m.id===mesaActiva);
+  const nota=document.getElementById('nota')?.value||'';
+  carrito.forEach(i=>mesa.pedidos.push({id:'p'+(++pid),iid:i.id,n:i.n,p:i.p,q:i.q,st:'nuevo',tipo:i.tipo,nota,t:Date.now()}));
+  mesa.estado='ocupada';
+  const cocina=carrito.filter(i=>i.tipo==='cocina').length;
+  const bar=carrito.filter(i=>i.tipo==='bar').length;
+  carrito=[];
+  mostrarToast(`Enviado — ${cocina?cocina+' cocina ':''} ${bar?bar+' bar':''}🔥`);
+  setTimeout(()=>renderPage('orden'),300);
+}
+function verMesa(id){
+  const mesa=mesas.find(m=>m.id===id);
+  if(!mesa||!mesa.pedidos.length){mostrarToast('Mesa sin pedidos');return;}
+  const total=mesa.pedidos.reduce((s,p)=>s+p.p*p.q,0);
+  abrirModal(`<div class="mtitle">Mesa ${id}</div>
+    ${mesa.pedidos.map(p=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:7px 0;border-bottom:.5px solid var(--border);font-size:12px;">
+      <div><span>${p.q}x ${p.n}</span>${p.nota?`<div style="font-size:10px;color:var(--rojo);font-style:italic">${p.nota}</div>`:''}</div>
+      <span style="display:flex;gap:7px;align-items:center;"><span style="color:var(--muted)">$${p.p*p.q}</span><span class="badge b-${p.st==='nuevo'?'nuevo':p.st==='preparando'?'prep':p.st==='listo'?'listo':'entregado'}">${p.st}</span></span>
+    </div>`).join('')}
+    <div style="margin-top:10px;display:flex;justify-content:space-between;font-weight:600;font-size:13px;"><span>Total</span><span style="color:var(--rojo)">$${total}</span></div>
+    <div class="mactions">
+      <button class="btnprimary" onclick="pedirCuenta(${id})">Solicitar cuenta</button>
+      <button class="btnsec" onclick="cerrarModal()">Cerrar</button>
+    </div>`);
+}
+function pedirCuenta(id){
+  mesas.find(m=>m.id===id).estado='cuenta';
+  cerrarModal(); mostrarToast('Cuenta solicitada ✓'); renderPage(tabActiva);
+}
+
+// ── ESTACIONES (COCINA / BAR) ──
+function pEstacion(tipo){
+  const etiqueta=tipo==='cocina'?'cocina':'bar';
+  const emoji=tipo==='cocina'?'👨‍🍳':'🍹';
+  const act=mesas.map(m=>({
+    mesa:m.id,
+    peds:m.pedidos.filter(p=>p.tipo===tipo&&p.st!=='entregado')
+  })).filter(x=>x.peds.length);
+
+  if(!act.length) return `<div class="empty"><div class="emptyicon">${emoji}</div><div class="emptytitle">Sin pedidos pendientes</div><div class="emptysub">Todo al día en ${etiqueta}</div></div>`;
+
+  return `<div class="cocgrid">${act.map(({mesa,peds})=>{
+    const mins=Math.round((Date.now()-peds[0].t)/60000);
+    const urg=mins>20?'🔴':mins>10?'🟡':'🟢';
+    const sg=peds.every(p=>p.st==='listo')?'listo':peds.some(p=>p.st==='preparando')?'prep':'nuevo';
+    const sl={nuevo:'Nuevo',prep:'Preparando',listo:'Listo'}[sg];
+    return `<div class="coccard">
+      <div class="cochead">
+        <div><div class="cocmesa">${urg} Mesa ${mesa}</div><div class="coctime">Hace ${mins} min</div></div>
+        <span class="badge b-${sg}">${sl}</span>
+      </div>
+      <div class="cocitems">
+        ${peds.map(p=>`<div class="cocitem">
+          <div><div>${p.q}x ${p.n}</div>${p.nota?`<div class="cocnota">"${p.nota}"</div>`:''}</div>
+          <span class="badge b-${p.st==='nuevo'?'nuevo':p.st==='preparando'?'prep':'listo'}" style="font-size:10px;flex-shrink:0">${p.st}</span>
+        </div>`).join('')}
+      </div>
+      <div class="cocactions">
+        ${sg==='nuevo'?`<button class="sbtn amber" onclick="avanzar(${mesa},'${tipo}')">▶ Iniciar</button>`
+          :sg==='prep'?`<button class="sbtn verde" onclick="avanzar(${mesa},'${tipo}')">✓ Listo</button>`
+          :`<button class="sbtn rojo" onclick="avanzar(${mesa},'${tipo}')">🍽 Entregado</button>`}
+      </div>
+    </div>`;}).join('')}</div>`;
+}
+function avanzar(mesaId,tipo){
+  const mesa=mesas.find(m=>m.id===mesaId);
+  const peds=mesa.pedidos.filter(p=>p.tipo===tipo&&p.st!=='entregado');
+  const sg=peds.every(p=>p.st==='listo')?'listo':peds.some(p=>p.st==='preparando')?'prep':'nuevo';
+  if(sg==='nuevo'){peds.forEach(p=>p.st='preparando');mostrarToast(`Mesa ${mesaId}: preparando ${tipo==='bar'?'🍹':'👨‍🍳'}`);}
+  else if(sg==='prep'){peds.forEach(p=>p.st='listo');mostrarToast(`Mesa ${mesaId}: ¡listo para servir! 🍽️`);}
+  else{peds.forEach(p=>p.st='entregado');mostrarToast(`Mesa ${mesaId}: entregado ✓`);}
+  renderPage(tabActiva);
+}
+
+// ── CUENTAS CON IVA ──
+function calcIVA(total){
+  const subtotal=Math.round(total/1.16*100)/100;
+  const iva=Math.round((total-subtotal)*100)/100;
+  return {subtotal,iva,total};
+}
+function pCuentas(){
+  const cc=mesas.filter(m=>m.pedidos.length>0);
+  if(!cc.length) return `<div class="empty"><div class="emptyicon">💳</div><div class="emptytitle">Sin cuentas</div><div class="emptysub">Aquí aparecerán las mesas cuando soliciten su cuenta</div></div>`;
+  return `<div class="cajalist">${cc.map(mesa=>{
+    const total=mesa.pedidos.reduce((s,p)=>s+p.p*p.q,0);
+    if(!total)return '';
+    const {subtotal,iva}=calcIVA(total);
+    return `<div class="cajacard">
+      <div class="cajahead">
+        <div>
+          <div class="cajamesa">Mesa ${mesa.id} ${mesa.estado==='cuenta'?`<span class="badge b-nuevo" style="font-size:10px;margin-left:4px">Cuenta solicitada</span>`:''}</div>
+          <div style="font-size:10px;color:var(--muted)">${mesa.pedidos.reduce((s,p)=>s+p.q,0)} porciones</div>
+        </div>
+        <div class="cajatotal">$${total}</div>
+      </div>
+      <div class="cajaitems">
+        ${mesa.pedidos.map(p=>`<div class="cajarow"><span>${p.q}x ${p.n}</span><span style="font-weight:500">$${p.p*p.q}</span></div>`).join('')}
+        <div class="cajarow" style="color:var(--muted);font-size:11px;"><span>Subtotal (sin IVA)</span><span>$${subtotal.toFixed(2)}</span></div>
+        <div class="cajarow" style="color:var(--azul);font-size:11px;"><span>IVA 16%</span><span>$${iva.toFixed(2)}</span></div>
+      </div>
+      <div class="cajaactions">
+        <button class="sbtn rojo" onclick="cobrar(${mesa.id})">Cobrar $${total}</button>
+        <button class="sbtn" onclick="desglose(${mesa.id})">Desglose</button>
+      </div>
+    </div>`;}).join('')}</div>`;
+}
+function cobrar(id){
+  const mesa=mesas.find(m=>m.id===id);
+  const total=mesa.pedidos.reduce((s,p)=>s+p.p*p.q,0);
+  const {subtotal,iva}=calcIVA(total);
+  abrirModal(`<div class="mtitle">Cobrar Mesa ${id}</div>
+    <div class="iva-box">
+      <div class="iva-row"><span>Subtotal (sin IVA)</span><span>$${subtotal.toFixed(2)}</span></div>
+      <div class="iva-row iva-hl"><span>IVA 16%</span><span>$${iva.toFixed(2)}</span></div>
+      <div class="iva-row total"><span>Total a cobrar</span><span style="color:var(--rojo)">$${total}</span></div>
+    </div>
+    <label class="factura-toggle" id="factura-lbl">
+      <input type="checkbox" id="req-factura" onchange="toggleFactura()">
+      <div class="rbtn-label">
+        <div class="factura-label">📄 Cliente requiere factura (CFDI)</div>
+        <div style="font-size:10px;color:var(--azul)">Se registrará para emisión posterior</div>
+      </div>
+    </label>
+    <div id="factura-datos" style="display:none;background:var(--azul-lt);border-radius:var(--rs);padding:10px 13px;margin-bottom:10px;font-size:12px;color:var(--azul);">
+      📋 Solicitar datos al cliente: RFC, nombre fiscal y correo electrónico
+    </div>
+    <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px;">Método de pago</div>
+    <div class="mactions">
+      <button class="paybtn" onclick="confirmarPago(${id},'Efectivo')">💵 Efectivo</button>
+      <button class="paybtn" onclick="confirmarPago(${id},'Tarjeta')">💳 Tarjeta (débito/crédito)</button>
+      <button class="paybtn" onclick="confirmarPago(${id},'Transferencia')">📱 Transferencia / CoDi</button>
+    </div>`);
+}
+function toggleFactura(){
+  const checked=document.getElementById('req-factura').checked;
+  document.getElementById('factura-datos').style.display=checked?'block':'none';
+}
+function confirmarPago(id,met){
+  const mesa=mesas.find(m=>m.id===id);
+  const total=mesa.pedidos.reduce((s,p)=>s+p.p*p.q,0);
+  const factura=document.getElementById('req-factura')?.checked||false;
+  ventasHoy+=total; pedidosHoy++;
+  if(factura)facturasHoy++;
+  mesa.pedidos=[]; mesa.estado='libre';
+  cerrarModal();
+  mostrarToast(`Cobrado ${met} ✓ $${total}${factura?' — Factura pendiente 📄':''}`);
+  renderPage(tabActiva);
+}
+function desglose(id){
+  const mesa=mesas.find(m=>m.id===id);
+  const total=mesa.pedidos.reduce((s,p)=>s+p.p*p.q,0);
+  const {subtotal,iva}=calcIVA(total);
+  const p10=Math.round(total*.10), p15=Math.round(total*.15);
+  abrirModal(`<div class="mtitle">Desglose — Mesa ${id}</div>
+    ${mesa.pedidos.map(p=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:.5px solid var(--border);"><span>${p.q}x ${p.n}</span><span>$${p.p*p.q}</span></div>`).join('')}
+    <div class="iva-box" style="margin-top:10px">
+      <div class="iva-row"><span>Subtotal (sin IVA)</span><span>$${subtotal.toFixed(2)}</span></div>
+      <div class="iva-row iva-hl"><span>IVA 16% (incluido)</span><span>$${iva.toFixed(2)}</span></div>
+      <div class="iva-row total"><span>Total</span><span style="color:var(--rojo)">$${total}</span></div>
+      <div class="iva-row" style="margin-top:6px;font-size:11px;"><span>Propina sugerida 10%</span><span>$${p10}</span></div>
+      <div class="iva-row" style="font-size:11px;"><span>Propina sugerida 15%</span><span>$${p15}</span></div>
+    </div>
+    <div class="mactions"><button class="btnprimary" onclick="cobrar(${id})">Proceder al cobro</button><button class="btnsec" onclick="cerrarModal()">Cerrar</button></div>`);
+}
+
+// ── REPORTES ──
+function pReportes(){
+  const v={};
+  mesas.forEach(m=>m.pedidos.forEach(p=>{
+    if(!v[p.n])v[p.n]={q:0,t:0};
+    v[p.n].q+=p.q; v[p.n].t+=p.p*p.q;
+  }));
+  const rank=Object.entries(v).sort((a,b)=>b[1].t-a[1].t);
+  const {subtotal,iva}=calcIVA(ventasHoy);
+  const ticket=pedidosHoy>0?Math.round(ventasHoy/pedidosHoy):0;
+  return `
+    <div class="slbl">Resumen del día</div>
+    <div class="statgrid">
+      <div class="statcard"><div class="statlbl">Ventas totales</div><div class="statval">$${ventasHoy.toLocaleString('es-MX')}</div><div class="statsub">IVA incluido</div></div>
+      <div class="statcard"><div class="statlbl">Mesas cobradas</div><div class="statval">${pedidosHoy}</div><div class="statsub">hoy</div></div>
+      <div class="statcard"><div class="statlbl">Ticket promedio</div><div class="statval">$${ticket}</div><div class="statsub">por mesa</div></div>
+      <div class="statcard"><div class="statlbl">Facturas CFDI</div><div class="statval">${facturasHoy}</div><div class="statsub">pendientes de emitir</div></div>
+    </div>
+    <div class="iva-box" style="margin-bottom:14px;">
+      <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Desglose IVA del día</div>
+      <div class="iva-row"><span>Subtotal (sin IVA)</span><span>$${subtotal.toFixed(2)}</span></div>
+      <div class="iva-row iva-hl"><span>IVA 16%</span><span>$${iva.toFixed(2)}</span></div>
+      <div class="iva-row total"><span>Total con IVA</span><span>$${ventasHoy.toLocaleString('es-MX')}</span></div>
+    </div>
+    <div class="slbl">Más pedidos (mesas activas)</div>
+    <div class="rtable">
+      ${rank.length===0
+        ?'<div style="padding:16px;text-align:center;font-size:12px;color:var(--muted)">Sin ventas aún</div>'
+        :rank.map(([n,d])=>`<div class="rrow"><span class="rname">${n}</span><span class="rqty">${d.q}x</span><span class="ramt">$${d.t}</span></div>`).join('')}
+    </div>
+    <div style="margin-top:12px;font-size:11px;color:var(--muted);text-align:center;">Todos los precios en MXN · IVA 16% incluido</div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// ADMIN — GESTIÓN DE MENÚ
+// ═══════════════════════════════════════════════════
+function pMenuAdmin(){
+  const allItems=Object.entries(MENU).map(([cat,items])=>
+    items.map(i=>({...i,cat}))
+  ).flat();
+
+  const ivaPorc=Math.round(IVA*100);
+
+  let rows='';
+  allItems.forEach(item=>{
+    const tipo=item.tipo==='bar'?'🍹 Bar':'🍽 Cocina';
+    const tipoColor=item.tipo==='bar'?'var(--azul)':'var(--rojo)';
+    const disStyle=item.disabled?'opacity:.4;':'';
+    rows+=`<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:.5px solid var(--border);${disStyle}">
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.n}</div>
+        <div style="font-size:10px;color:${tipoColor};">${tipo} · ${item.cat}</div>
+      </div>
+      <div style="font-size:13px;font-weight:600;color:var(--rojo);min-width:42px;text-align:right;">$${item.p}</div>
+      <button onclick="editarPrecio(${item.id})" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:4px 7px;font-size:11px;cursor:pointer;font-family:var(--font-b);">✏️</button>
+      <button onclick="toggleItem(${item.id})" style="background:${item.disabled?'var(--amber-lt)':'var(--verde-lt)'};border:1px solid ${item.disabled?'var(--amber)':'var(--verde)'};border-radius:6px;padding:4px 7px;font-size:11px;cursor:pointer;font-family:var(--font-b);">${item.disabled?'OFF':'ON'}</button>
+      <button onclick="eliminarItem(${item.id})" style="background:var(--rojo-lt);border:1px solid var(--rojo);border-radius:6px;padding:4px 7px;font-size:11px;cursor:pointer;font-family:var(--font-b);">🗑</button>
+    </div>`;
+  });
+
+  return `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <div style="font-size:16px;font-weight:600;">Gestión de Menú</div>
+        <div style="font-size:11px;color:var(--muted);">${allItems.length} ítems · ${allItems.filter(i=>i.disabled).length} deshabilitados</div>
+      </div>
+      <button onclick="abrirNuevoItem()" style="background:var(--rojo);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font-b);">+ Nuevo ítem</button>
+    </div>
+
+    <div style="background:var(--azul-lt);border:1px solid #BDD5EA;border-radius:var(--rs);padding:11px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--azul);">Tasa de IVA global</div>
+        <div style="font-size:10px;color:var(--muted);">Aplica a todos los precios del menú</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:18px;font-weight:700;color:var(--azul);">${ivaPorc}%</span>
+        <button onclick="editarIVA()" style="background:var(--azul);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;font-family:var(--font-b);">Editar</button>
+      </div>
+    </div>
+
+    <div style="background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:0 13px;">
+      <div style="display:flex;gap:6px;padding:9px 0;border-bottom:1px solid var(--border);font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">
+        <span style="flex:1">Ítem</span><span style="min-width:42px;text-align:right">Precio</span>
+        <span style="min-width:26px"></span><span style="min-width:36px"></span><span style="min-width:26px"></span>
+      </div>
+      ${rows}
+    </div>`;
+}
+
+function abrirNuevoItem(){
+  // Build category options
+  const cats=Object.keys(MENU);
+  const catOpts=cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  abrirModal(`<div class="mtitle">Nuevo ítem</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div>
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:4px;">Nombre del ítem</div>
+        <input id="ni-nombre" type="text" placeholder="Ej: Limonada de fresa" style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:var(--rs);font-family:var(--font-b);font-size:13px;background:var(--bg);">
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:4px;">Categoría</div>
+        <select id="ni-cat" style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:var(--rs);font-family:var(--font-b);font-size:13px;background:var(--bg);">
+          ${catOpts}
+        </select>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:4px;">Tipo</div>
+        <div style="display:flex;gap:8px;">
+          <label style="flex:1;display:flex;align-items:center;gap:6px;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--rs);cursor:pointer;font-size:13px;">
+            <input type="radio" name="ni-tipo" value="cocina" checked style="accent-color:var(--rojo);"> 🍽 Cocina
+          </label>
+          <label style="flex:1;display:flex;align-items:center;gap:6px;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--rs);cursor:pointer;font-size:13px;">
+            <input type="radio" name="ni-tipo" value="bar" style="accent-color:var(--azul);"> 🍹 Bar
+          </label>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:4px;">Precio (MXN, IVA incluido)</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:16px;font-weight:600;color:var(--muted);">$</span>
+          <input id="ni-precio" type="number" placeholder="0" min="0" step="5" style="flex:1;padding:9px 11px;border:1px solid var(--border);border-radius:var(--rs);font-family:var(--font-b);font-size:14px;background:var(--bg);">
+          <span style="font-size:11px;color:var(--muted);">MXN</span>
+        </div>
+      </div>
+    </div>
+    <div class="mactions">
+      <button class="btnprimary" onclick="guardarNuevoItem()">✓ Agregar al menú</button>
+      <button class="btnsec" onclick="cerrarModal()">Cancelar</button>
+    </div>`);
+}
+
+function guardarNuevoItem(){
+  const nombre=document.getElementById('ni-nombre').value.trim();
+  const cat=document.getElementById('ni-cat').value;
+  const tipo=document.querySelector('input[name="ni-tipo"]:checked').value;
+  const precio=parseInt(document.getElementById('ni-precio').value);
+
+  if(!nombre){mostrarToast('⚠️ Escribe el nombre del ítem');return;}
+  if(!precio||precio<=0){mostrarToast('⚠️ El precio debe ser mayor a 0');return;}
+
+  // Generate new unique id
+  const allIds=Object.values(MENU).flat().map(i=>i.id);
+  const newId=Math.max(...allIds)+1;
+
+  MENU[cat].push({id:newId, n:nombre, p:precio, d:'', tipo, disabled:false});
+  cerrarModal();
+  mostrarToast(`"${nombre}" agregado al menú ✓`);
+  renderPage('menuadmin');
+}
+
+function editarPrecio(id){
+  const all=Object.values(MENU).flat();
+  const item=all.find(i=>i.id===id);
+  if(!item)return;
+  abrirModal(`<div class="mtitle">Editar precio</div>
+    <div style="font-size:15px;font-weight:500;margin-bottom:14px;">${item.n}</div>
+    <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;">Precio actual: <strong>$${item.p} MXN</strong></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+      <span style="font-size:16px;font-weight:600;color:var(--muted);">$</span>
+      <input id="ep-precio" type="number" value="${item.p}" min="0" step="5" style="flex:1;padding:9px 11px;border:1px solid var(--border);border-radius:var(--rs);font-family:var(--font-b);font-size:15px;background:var(--bg);">
+      <span style="font-size:11px;color:var(--muted);">MXN</span>
+    </div>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:14px;">Precio incluye IVA ${Math.round(IVA*100)}%</div>
+    <div class="mactions">
+      <button class="btnprimary" onclick="guardarPrecio(${id})">✓ Guardar precio</button>
+      <button class="btnsec" onclick="cerrarModal()">Cancelar</button>
+    </div>`);
+}
+
+function guardarPrecio(id){
+  const nuevo=parseInt(document.getElementById('ep-precio').value);
+  if(!nuevo||nuevo<=0){mostrarToast('⚠️ Precio inválido');return;}
+  const all=Object.values(MENU).flat();
+  const item=all.find(i=>i.id===id);
+  if(item) item.p=nuevo;
+  cerrarModal();
+  mostrarToast(`Precio actualizado: $${nuevo} ✓`);
+  renderPage('menuadmin');
+}
+
+function toggleItem(id){
+  const all=Object.values(MENU).flat();
+  const item=all.find(i=>i.id===id);
+  if(!item)return;
+  item.disabled=!item.disabled;
+  mostrarToast(item.disabled?`"${item.n}" deshabilitado 🔴`:`"${item.n}" habilitado 🟢`);
+  renderPage('menuadmin');
+}
+
+function eliminarItem(id){
+  const all=Object.values(MENU).flat();
+  const item=all.find(i=>i.id===id);
+  if(!item)return;
+  abrirModal(`<div class="mtitle">Eliminar ítem</div>
+    <div style="font-size:14px;margin-bottom:16px;">¿Eliminar <strong>${item.n}</strong> del menú?</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px;background:var(--amber-lt);padding:9px 12px;border-radius:var(--rs);">
+      💡 Si solo se agotó temporalmente, usa el botón <strong>ON/OFF</strong> en vez de eliminar.
+    </div>
+    <div class="mactions">
+      <button style="width:100%;padding:13px;background:var(--rojo);color:#fff;border:none;border-radius:var(--r);font-family:var(--font-b);font-size:14px;font-weight:600;cursor:pointer;" onclick="confirmarEliminar(${id})">🗑 Sí, eliminar</button>
+      <button class="btnsec" onclick="cerrarModal()">Cancelar</button>
+    </div>`);
+}
+
+function confirmarEliminar(id){
+  for(const cat of Object.keys(MENU)){
+    const idx=MENU[cat].findIndex(i=>i.id===id);
+    if(idx!==-1){
+      const nombre=MENU[cat][idx].n;
+      MENU[cat].splice(idx,1);
+      cerrarModal();
+      mostrarToast(`"${nombre}" eliminado del menú`);
+      renderPage('menuadmin');
+      return;
+    }
+  }
+}
+
+function editarIVA(){
+  const actual=Math.round(IVA*100);
+  abrirModal(`<div class="mtitle">Tasa de IVA</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Esta tasa aplica globalmente a todos los precios del menú para el desglose en caja.</div>
+    <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;">Tasa actual: <strong>${actual}%</strong></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:14px;">
+      <input id="iva-val" type="number" value="${actual}" min="0" max="100" step="1" style="flex:1;padding:9px 11px;border:1px solid var(--border);border-radius:var(--rs);font-family:var(--font-b);font-size:15px;background:var(--bg);">
+      <span style="font-size:16px;font-weight:600;color:var(--muted);">%</span>
+    </div>
+    <div class="mactions">
+      <button class="btnprimary" onclick="guardarIVA()">✓ Guardar IVA</button>
+      <button class="btnsec" onclick="cerrarModal()">Cancelar</button>
+    </div>`);
+}
+
+function guardarIVA(){
+  const val=parseFloat(document.getElementById('iva-val').value);
+  if(isNaN(val)||val<0||val>100){mostrarToast('⚠️ IVA inválido');return;}
+  IVA=val/100;
+  cerrarModal();
+  mostrarToast(`IVA actualizado a ${val}% ✓`);
+  renderPage('menuadmin');
+}
+
+
+function abrirModal(html){document.getElementById('mcontent').innerHTML=html;document.getElementById('overlay').classList.add('open');}
+function cerrarModal(e){if(!e||e.target===document.getElementById('overlay'))document.getElementById('overlay').classList.remove('open');}
+function mostrarToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+</script>
+</body>
+</html>
